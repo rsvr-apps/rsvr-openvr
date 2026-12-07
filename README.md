@@ -4,7 +4,7 @@
 
 Free · MIT OR Apache-2.0 · Windows and Linux · used by [RSOverlay](https://github.com/rsvr-apps/RSOverlay), [RSPlayspace](https://github.com/rsvr-apps/RSPlayspace) and [RSFaceTracking](https://github.com/rsvr-apps/RSFaceTracking)
 
-> Early. The raw bindings are complete; the safe layer covers what overlay, playspace and tracking tools need and grows from there.
+> Early, not on crates.io yet. Every method of every interface has a safe wrapper; the hand-tuned extras (device lists, events, overlay-relative placement) grow as the RS apps need them.
 
 ## Why
 
@@ -17,7 +17,8 @@ The existing Rust OpenVR crates cover a slice of the API: no playspace editing, 
 | **Older interfaces too** | SDK 1.14.15 is included for interface versions Valve dropped, e.g. `IVROverlay_024` with overlay-relative placement. |
 | **Nothing to link** | `openvr_api` is loaded at runtime, from SteamVR's own install. Builds work without the SDK or SteamVR. |
 | **Testable without a headset** | The `mock` feature is an in-process fake SteamVR: devices, overlays, settings, playspace and events, inspectable from tests. |
-| **Documented** | Valve's doc comment on each method, plus what SteamVR actually does where it matters. |
+| **Safe everywhere** | Every method of every interface, latest and legacy, has a generated safe wrapper: strings in and out, slices, out-params as return values, error codes as `Result`. Only the 25 methods that take raw buffers or GPU handles are `unsafe`. |
+| **Searchable docs** | [`docs/api/`](docs/api/README.md): one Markdown file per interface with the Rust signature, the C++ signature and Valve's comment for each method, plus every enum value and struct field. Built for `grep` and for agents. |
 
 ## Crates
 
@@ -27,18 +28,19 @@ The existing Rust OpenVR crates cover a slice of the API: no playspace editing, 
 ## Example
 
 ```rust
-use rsvr_openvr::{AppType, Context, Placement, math, sys};
+use rsvr_openvr::{AppType, Context, math, sys};
 
 let vr = Context::init(AppType::Overlay)?;
 let overlay = vr.overlay()?;
-let h = overlay.create("com.example.hello", "Hello")?;
-overlay.set_width(h, 0.5)?;
-overlay.set_placement(h, Placement::Absolute(
+let h = overlay.create_overlay("com.example.hello", "Hello")?;
+overlay.set_overlay_width_in_meters(h, 0.5)?;
+overlay.set_overlay_transform_absolute(
+    h,
     sys::ETrackingUniverseOrigin::TrackingUniverseStanding,
-    math::translation(0.0, 1.5, -1.0),
-))?;
-overlay.set_from_file(h, "hello.png".as_ref())?;
-overlay.show(h)?;
+    &math::translation(0.0, 1.5, -1.0),
+)?;
+overlay.set_overlay_from_file(h, "C:/path/hello.png")?;
+overlay.show_overlay(h)?;
 ```
 
 Moving the playspace:
@@ -46,16 +48,18 @@ Moving the playspace:
 ```rust
 let setup = vr.chaperone_setup()?;
 setup.revert_working_copy()?;
-let mut pose = setup.working_standing_zero_pose()?.unwrap();
+let mut pose = setup.get_working_standing_zero_pose_to_raw_tracking_pose()?.unwrap();
 pose.m[0][3] += 0.5;
-setup.set_working_standing_zero_pose(&pose)?;
-setup.commit(sys::EChaperoneConfigFile::EChaperoneConfigFile_Live)?;
+setup.set_working_standing_zero_pose_to_raw_tracking_pose(&pose)?;
+setup.commit_working_copy(sys::EChaperoneConfigFile::EChaperoneConfigFile_Live)?;
 ```
 
-Anything the safe layer doesn't wrap yet is one call away, with the same lifetime guarantees:
+Method names are Valve's in snake_case (`GetOverlayKey` → `get_overlay_key`), and each carries `#[doc(alias = "GetOverlayKey")]`, so searching either name works. Interface versions Valve dropped are one call away:
 
 ```rust
-let screenshots = vr.raw::<sys::IVRScreenshots>()?; // the C function table
+use rsvr_openvr::legacy::v1_14_15;
+let old = vr.get::<v1_14_15::Overlay>()?; // IVROverlay_024
+let table = vr.raw::<sys::IVRScreenshots>()?; // or the C function table itself
 ```
 
 Testing without a headset:
@@ -75,7 +79,7 @@ Run `cargo run -p rsvr-openvr --example devices` to list your tracked devices. I
 ## Regenerating
 
 ```
-cargo xtask gen      # sdk/ -> crates/rsvr-openvr-sys/src/{generated.rs, legacy/}
+cargo xtask gen      # sdk/ -> sys bindings, safe layer (crates/rsvr-openvr/src/api/) and docs/api/
 cargo xtask layout   # MSVC layout probe -> crates/rsvr-openvr-sys/tests/layout_*.rs (Windows, needs Visual Studio)
 ```
 

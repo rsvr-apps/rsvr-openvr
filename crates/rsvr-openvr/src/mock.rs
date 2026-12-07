@@ -11,8 +11,8 @@
 //!
 //! let vr = Context::init_with(mock.runtime(), AppType::Overlay)?;
 //! let ov = vr.overlay()?;
-//! let h = ov.create("com.example.panel", "Panel")?;
-//! ov.show(h)?;
+//! let h = ov.create_overlay("com.example.panel", "Panel")?;
+//! ov.show_overlay(h)?;
 //!
 //! mock.with(|s| assert!(s.overlay_by_key("com.example.panel").unwrap().visible));
 //! # Ok::<(), rsvr_openvr::Error>(())

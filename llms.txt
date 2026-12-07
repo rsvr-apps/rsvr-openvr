@@ -1,0 +1,9 @@
+# rsvr-openvr
+
+> Safe Rust bindings for every OpenVR (SteamVR) interface, generated from Valve's SDK, with a fake runtime for tests.
+
+- [API reference](docs/api/README.md): one Markdown file per interface; each method has its Rust signature, C++ signature and Valve's comment
+- [Enums](docs/api/enums.md) and [structs](docs/api/structs.md)
+- [Legacy SDK 1.14.15](docs/api/legacy/v1_14_15/README.md): interface versions the latest SDK dropped
+- [AGENTS.md](AGENTS.md): repo map, rules, how C maps to Rust
+- [README.md](README.md): overview and examples

@@ -46,7 +46,7 @@ impl AppType {
 /// ```no_run
 /// use rsvr_openvr::{AppType, Context};
 /// let vr = Context::init(AppType::Background)?;
-/// let hmd = vr.system()?.string_property(0, rsvr_openvr::sys::ETrackedDeviceProperty::Prop_ModelNumber_String)?;
+/// let hmd = vr.system()?.get_string_tracked_device_property(rsvr_openvr::HMD, rsvr_openvr::sys::ETrackedDeviceProperty::Prop_ModelNumber_String)?;
 /// println!("headset: {hmd}");
 /// # Ok::<(), rsvr_openvr::Error>(())
 /// ```
@@ -106,37 +106,18 @@ impl Context {
         Ok(unsafe { p.cast::<I::FnTable>().as_ref() })
     }
 
-    pub fn system(&self) -> Result<crate::System<'_>> {
-        Ok(crate::System { t: self.raw::<sys::IVRSystem>()? })
+    /// Any interface wrapper, including legacy versions:
+    /// `ctx.get::<rsvr_openvr::legacy::v1_14_15::Overlay>()`. The latest
+    /// interfaces also have named accessors (`ctx.overlay()`, ...).
+    pub fn get<'c, W: Wrapper<'c>>(&'c self) -> Result<W> {
+        Ok(W::from_table(self.raw::<W::Iface>()?, self))
     }
+}
 
-    pub fn overlay(&self) -> Result<crate::Overlay<'_>> {
-        Ok(crate::Overlay { t: self.raw::<sys::IVROverlay>()?, ctx: self })
-    }
-
-    pub fn compositor(&self) -> Result<crate::Compositor<'_>> {
-        Ok(crate::Compositor { t: self.raw::<sys::IVRCompositor>()? })
-    }
-
-    pub fn input(&self) -> Result<crate::Input<'_>> {
-        Ok(crate::Input { t: self.raw::<sys::IVRInput>()? })
-    }
-
-    pub fn settings(&self) -> Result<crate::Settings<'_>> {
-        Ok(crate::Settings { t: self.raw::<sys::IVRSettings>()? })
-    }
-
-    pub fn chaperone(&self) -> Result<crate::Chaperone<'_>> {
-        Ok(crate::Chaperone { t: self.raw::<sys::IVRChaperone>()? })
-    }
-
-    pub fn chaperone_setup(&self) -> Result<crate::ChaperoneSetup<'_>> {
-        Ok(crate::ChaperoneSetup { t: self.raw::<sys::IVRChaperoneSetup>()? })
-    }
-
-    pub fn applications(&self) -> Result<crate::Applications<'_>> {
-        Ok(crate::Applications { t: self.raw::<sys::IVRApplications>()? })
-    }
+/// A safe interface wrapper (generated for every interface).
+pub trait Wrapper<'c>: Sized {
+    type Iface: Interface;
+    fn from_table(t: &'c <Self::Iface as Interface>::FnTable, ctx: &'c Context) -> Self;
 }
 
 impl Drop for Context {
@@ -149,37 +130,4 @@ impl Drop for Context {
 
 fn iface_name<I: Interface>() -> &'static str {
     I::VERSION.to_str().unwrap_or("interface")
-}
-
-/// Call a function-table entry, turning a missing entry into
-/// [`Error::Unsupported`]. Only for use inside interface wrappers.
-macro_rules! call {
-    ($t:expr, $iface:literal, $m:ident ( $($a:expr),* $(,)? )) => {{
-        match $t.$m {
-            // SAFETY: the table is the runtime's own for this interface and
-            // outlives the borrow; arguments are valid for the call.
-            Some(f) => unsafe { f($($a),*) },
-            None => return Err($crate::Error::Unsupported { interface: $iface, method: stringify!($m) }),
-        }
-    }};
-}
-pub(crate) use call;
-
-/// Read a C string an OpenVR call writes into a caller buffer, retrying with
-/// the size it asks for. `f(buf, len)` returns the size needed incl. NUL.
-pub(crate) fn read_string(mut f: impl FnMut(*mut core::ffi::c_char, u32) -> Result<u32>) -> Result<String> {
-    let mut buf = vec![0u8; 256];
-    loop {
-        let need = f(buf.as_mut_ptr().cast(), buf.len() as u32)? as usize;
-        if need <= buf.len() {
-            let end = buf.iter().position(|b| *b == 0).unwrap_or(buf.len());
-            buf.truncate(end);
-            return Ok(String::from_utf8_lossy(&buf).into_owned());
-        }
-        buf = vec![0u8; need];
-    }
-}
-
-pub(crate) fn cstring(s: &str) -> Result<std::ffi::CString> {
-    Ok(std::ffi::CString::new(s)?)
 }

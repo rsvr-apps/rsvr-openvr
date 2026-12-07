@@ -3,26 +3,29 @@
 ## Map
 
 - `sdk/`: Valve's OpenVR SDK files (do not edit). `sdk/legacy/<tag>/`: older SDKs kept for interface versions the latest dropped.
-- `xtask/`: the generator. `cargo xtask gen` writes `crates/rsvr-openvr-sys/src/generated.rs` and `src/legacy/*.rs`; `cargo xtask layout` writes `crates/rsvr-openvr-sys/tests/layout_*.rs` (Windows + Visual Studio).
+- **`docs/api/`: start here to find a method.** One file per interface (`interfaces/IVROverlay.md`), each method with its Rust signature, C++ signature and Valve's comment; `enums.md`, `structs.md`; legacy SDKs under `legacy/`. `grep -rn "fn .*overlay_key" docs/api` beats reading source.
+- `xtask/`: the generator. `src/main.rs` parses the SDK and writes the sys bindings; `src/safe.rs` writes the safe layer and `docs/api`. `cargo xtask layout` writes `crates/rsvr-openvr-sys/tests/layout_*.rs` (Windows + Visual Studio).
 - `crates/rsvr-openvr-sys/`: generated bindings + `runtime.rs` (loads `openvr_api`, entry points).
-- `crates/rsvr-openvr/`: safe layer. `context.rs` (connection, `raw()`, the `call!` macro), one file per interface group, `mock.rs` (fake runtime).
+- `crates/rsvr-openvr/`: safe layer. `src/api/` is generated (one wrapper struct per interface, e.g. `Overlay`, reached by `ctx.overlay()` or `ctx.get::<legacy::v1_14_15::Overlay>()`). Hand-written: `context.rs` (connection, `get()`, `raw()`), `error.rs`, `event.rs` (typed `VREvent_t`), `ext.rs` (conveniences on top of the generated layer), `math.rs`, `mock.rs` (fake runtime).
 
 ## Rules
 
-- **Never edit generated files.** Change `xtask/src/main.rs` and regenerate. CI fails if the generated files differ from a fresh `cargo xtask gen`.
+- **Never edit generated files** (`generated.rs`, `legacy/`, `src/api/`, `docs/api/`). Change the generator and regenerate. CI fails if they differ from a fresh `cargo xtask gen`.
 - **Use Valve's names in sys.** `EVROverlayError::VROverlayError_None`, `IVRSystem_FnTable::GetTrackedDeviceClass`: they match the SDK headers and Valve's wiki, so documentation is searchable.
 - **Enums are newtypes, not Rust enums.** The runtime may return values newer than the SDK; a Rust enum would be UB.
 - **Interface versions matter.** `sys::IVROverlay` is the latest (`IVROverlay_028`). Older ones live in `sys::legacy::v1_14_15` *with their own types*: enum values differ between versions (`VROverlayFlags` were indices in 1.x, bit masks now). Never pass a latest-SDK enum to a legacy table without converting.
 - **Every safe method returns `Result`.** Missing table entries become `Error::Unsupported` (only happens with test backends).
-- **Strings from OpenVR**: use `context::read_string`; it retries with the size OpenVR asks for. Treat `*_BufferTooSmall` as "retry", not failure.
+- **How C maps to Rust** (generated, `xtask/src/safe.rs`): `const char*` → `&str`; `const T*` → `&T`; `T*` out-params → return values; string buffers → `String` (retried at the size OpenVR asks for); `(T*, count)` → slice; count-query arrays → `Vec`; struct-size params → filled in; error enums → `Result`; `bool` with outputs → `Option`. Raw pointers (`void*`, textures, handles) make the method `unsafe`.
+- **A wrapper looks wrong?** Fix the rule in `safe.rs` (or add the method to `SLICE_OVERRIDES` / `NULLABLE` when Valve's JSON lacks the annotation), never hand-patch `src/api/`.
 - **Packed structs**: `VREvent_t`, `VRControllerState001_t`, `Compositor_FrameTiming`, `RenderModel_TextureMap_t`, `RenderModel_t` are 4-byte packed on Linux. Read their fields by value, never take references into them.
 
-## Adding a safe wrapper
+## Adding to the mock
 
-1. Find the method in `crates/rsvr-openvr-sys/src/generated.rs` (each table entry has the C++ signature and Valve's doc comment).
-2. Add a method to the interface's wrapper using its call macro, e.g. `ovr!(self.SetOverlayAlpha(h.0, a))`.
-3. Implement it in `mock.rs` (add `Name: Some(fn)` to the table, store state in `MockState`) and test it in `tests/mock_world.rs`.
-4. `cargo clippy --workspace --all-targets --all-features -- -D warnings` and `cargo test --workspace`.
+Every method already has a safe wrapper. To make one work on the mock:
+
+1. Implement it in `mock.rs` (add `Name: Some(fn)` to the interface's table, keep state in `MockState`).
+2. Test it in `tests/mock_world.rs`.
+3. `cargo clippy --workspace --all-targets --all-features -- -D warnings` and `cargo test --workspace`.
 
 ## Testing
 
