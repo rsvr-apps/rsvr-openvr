@@ -1,0 +1,15 @@
+[package]
+name = "rsvr-openvr-sys"
+description = "Complete raw OpenVR bindings, generated from Valve's SDK, loading openvr_api at runtime"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+# Generated from Valve's OpenVR SDK headers (BSD-3-Clause, see sdk/LICENSE-openvr).
+license = "(MIT OR Apache-2.0) AND BSD-3-Clause"
+repository.workspace = true
+authors.workspace = true
+keywords = ["openvr", "steamvr", "vr", "ffi"]
+categories = ["external-ffi-bindings", "game-development"]
+
+[dependencies]
+libloading.workspace = true

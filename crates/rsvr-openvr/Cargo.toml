@@ -1,0 +1,22 @@
+[package]
+name = "rsvr-openvr"
+description = "Safe, documented OpenVR for Rust: overlays, playspace, input, settings, with a fake runtime for tests"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+keywords = ["openvr", "steamvr", "vr", "overlay"]
+categories = ["api-bindings", "game-development"]
+
+[features]
+default = []
+## Fake in-process runtime for tests and headset-free development.
+mock = []
+
+[dependencies]
+rsvr-openvr-sys.workspace = true
+
+[dev-dependencies]
+rsvr-openvr = { path = ".", features = ["mock"] }
