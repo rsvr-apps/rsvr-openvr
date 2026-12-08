@@ -272,7 +272,7 @@ impl<'c> System<'c> {
     #[doc(alias = "GetDeviceToAbsoluteTrackingPose")]
     pub fn get_device_to_absolute_tracking_pose(&self, origin: ETrackingUniverseOrigin, predicted_seconds_to_photons_from_now: f32, tracked_device_pose_array: &mut [TrackedDevicePose_t]) -> Result<()> {
         let f = self.t.GetDeviceToAbsoluteTrackingPose.ok_or(Error::Unsupported { interface: "IVRSystem_026", method: "GetDeviceToAbsoluteTrackingPose" })?;
-        unsafe { f(origin, predicted_seconds_to_photons_from_now, tracked_device_pose_array.as_mut_ptr(), tracked_device_pose_array.len() as _) };
+        unsafe { f(origin, predicted_seconds_to_photons_from_now, slice_mut_ptr(tracked_device_pose_array) as _, tracked_device_pose_array.len() as _) };
         Ok(())
     }
 
@@ -321,7 +321,7 @@ impl<'c> System<'c> {
     #[doc(alias = "GetSortedTrackedDeviceIndicesOfClass")]
     pub fn get_sorted_tracked_device_indices_of_class(&self, tracked_device_class: ETrackedDeviceClass, tracked_device_index_array: &mut [TrackedDeviceIndex_t], relative_to_tracked_device_index: TrackedDeviceIndex_t) -> Result<u32> {
         let f = self.t.GetSortedTrackedDeviceIndicesOfClass.ok_or(Error::Unsupported { interface: "IVRSystem_026", method: "GetSortedTrackedDeviceIndicesOfClass" })?;
-        let r = unsafe { f(tracked_device_class, tracked_device_index_array.as_mut_ptr(), tracked_device_index_array.len() as _, relative_to_tracked_device_index) };
+        let r = unsafe { f(tracked_device_class, slice_mut_ptr(tracked_device_index_array) as _, tracked_device_index_array.len() as _, relative_to_tracked_device_index) };
         Ok(r)
     }
 
@@ -1471,7 +1471,7 @@ impl<'c> Applications<'c> {
         let f = self.t.LaunchTemplateApplication.ok_or(Error::Unsupported { interface: "IVRApplications_008", method: "LaunchTemplateApplication" })?;
         let template_app_key_c = cstring(template_app_key)?;
         let new_app_key_c = cstring(new_app_key)?;
-        let r = unsafe { f(template_app_key_c.as_ptr(), new_app_key_c.as_ptr(), keys.as_ptr() as _, keys.len() as _) };
+        let r = unsafe { f(template_app_key_c.as_ptr(), new_app_key_c.as_ptr(), slice_ptr(keys) as _, keys.len() as _) };
         if r != EVRApplicationError::default() {
             return Err(Error::Application(r));
         }
@@ -2052,7 +2052,7 @@ impl<'c> Chaperone<'c> {
     pub fn get_bounds_color(&self, output_color_array: &mut [HmdColor_t], collision_bounds_fade_distance: f32) -> Result<HmdColor_t> {
         let f = self.t.GetBoundsColor.ok_or(Error::Unsupported { interface: "IVRChaperone_004", method: "GetBoundsColor" })?;
         let mut output_camera_color: HmdColor_t = Default::default();
-        unsafe { f(output_color_array.as_mut_ptr(), output_color_array.len() as _, collision_bounds_fade_distance, &mut output_camera_color) };
+        unsafe { f(slice_mut_ptr(output_color_array) as _, output_color_array.len() as _, collision_bounds_fade_distance, &mut output_camera_color) };
         Ok(output_camera_color)
     }
 
@@ -2309,7 +2309,7 @@ impl<'c> ChaperoneSetup<'c> {
     #[doc(alias = "SetWorkingCollisionBoundsInfo")]
     pub fn set_working_collision_bounds_info(&self, quads_buffer: &[HmdQuad_t]) -> Result<()> {
         let f = self.t.SetWorkingCollisionBoundsInfo.ok_or(Error::Unsupported { interface: "IVRChaperoneSetup_006", method: "SetWorkingCollisionBoundsInfo" })?;
-        unsafe { f(quads_buffer.as_ptr() as _, quads_buffer.len() as _) };
+        unsafe { f(slice_ptr(quads_buffer) as _, quads_buffer.len() as _) };
         Ok(())
     }
 
@@ -2323,7 +2323,7 @@ impl<'c> ChaperoneSetup<'c> {
     #[doc(alias = "SetWorkingPerimeter")]
     pub fn set_working_perimeter(&self, point_buffer: &[HmdVector2_t]) -> Result<()> {
         let f = self.t.SetWorkingPerimeter.ok_or(Error::Unsupported { interface: "IVRChaperoneSetup_006", method: "SetWorkingPerimeter" })?;
-        unsafe { f(point_buffer.as_ptr() as _, point_buffer.len() as _) };
+        unsafe { f(slice_ptr(point_buffer) as _, point_buffer.len() as _) };
         Ok(())
     }
 
@@ -2527,7 +2527,7 @@ impl<'c> Compositor<'c> {
     #[doc(alias = "WaitGetPoses")]
     pub fn wait_get_poses(&self, render_pose_array: &mut [TrackedDevicePose_t], game_pose_array: &mut [TrackedDevicePose_t]) -> Result<()> {
         let f = self.t.WaitGetPoses.ok_or(Error::Unsupported { interface: "IVRCompositor_029", method: "WaitGetPoses" })?;
-        let r = unsafe { f(render_pose_array.as_mut_ptr(), render_pose_array.len() as _, game_pose_array.as_mut_ptr(), game_pose_array.len() as _) };
+        let r = unsafe { f(slice_mut_ptr(render_pose_array) as _, render_pose_array.len() as _, slice_mut_ptr(game_pose_array) as _, game_pose_array.len() as _) };
         if r != EVRCompositorError::default() {
             return Err(Error::Compositor(r));
         }
@@ -2544,7 +2544,7 @@ impl<'c> Compositor<'c> {
     #[doc(alias = "GetLastPoses")]
     pub fn get_last_poses(&self, render_pose_array: &mut [TrackedDevicePose_t], game_pose_array: &mut [TrackedDevicePose_t]) -> Result<()> {
         let f = self.t.GetLastPoses.ok_or(Error::Unsupported { interface: "IVRCompositor_029", method: "GetLastPoses" })?;
-        let r = unsafe { f(render_pose_array.as_mut_ptr(), render_pose_array.len() as _, game_pose_array.as_mut_ptr(), game_pose_array.len() as _) };
+        let r = unsafe { f(slice_mut_ptr(render_pose_array) as _, render_pose_array.len() as _, slice_mut_ptr(game_pose_array) as _, game_pose_array.len() as _) };
         if r != EVRCompositorError::default() {
             return Err(Error::Compositor(r));
         }
@@ -2694,7 +2694,7 @@ impl<'c> Compositor<'c> {
     #[doc(alias = "GetFrameTimings")]
     pub fn get_frame_timings(&self, timing: &mut [Compositor_FrameTiming]) -> Result<u32> {
         let f = self.t.GetFrameTimings.ok_or(Error::Unsupported { interface: "IVRCompositor_029", method: "GetFrameTimings" })?;
-        let r = unsafe { f(timing.as_mut_ptr(), timing.len() as _) };
+        let r = unsafe { f(slice_mut_ptr(timing) as _, timing.len() as _) };
         Ok(r)
     }
 
@@ -2798,7 +2798,7 @@ impl<'c> Compositor<'c> {
     #[doc(alias = "SetSkyboxOverride")]
     pub fn set_skybox_override(&self, textures: &[Texture_t]) -> Result<()> {
         let f = self.t.SetSkyboxOverride.ok_or(Error::Unsupported { interface: "IVRCompositor_029", method: "SetSkyboxOverride" })?;
-        let r = unsafe { f(textures.as_ptr() as _, textures.len() as _) };
+        let r = unsafe { f(slice_ptr(textures) as _, textures.len() as _) };
         if r != EVRCompositorError::default() {
             return Err(Error::Compositor(r));
         }
@@ -3352,7 +3352,7 @@ impl<'c> Compositor<'c> {
     #[doc(alias = "GetPosesForFrame")]
     pub fn get_poses_for_frame(&self, pose_prediction_id: u32, pose_array: &mut [TrackedDevicePose_t]) -> Result<()> {
         let f = self.t.GetPosesForFrame.ok_or(Error::Unsupported { interface: "IVRCompositor_029", method: "GetPosesForFrame" })?;
-        let r = unsafe { f(pose_prediction_id, pose_array.as_mut_ptr(), pose_array.len() as _) };
+        let r = unsafe { f(pose_prediction_id, slice_mut_ptr(pose_array) as _, pose_array.len() as _) };
         if r != EVRCompositorError::default() {
             return Err(Error::Compositor(r));
         }
@@ -4414,7 +4414,7 @@ impl<'c> Overlay<'c> {
     #[doc(alias = "SetOverlayIntersectionMask")]
     pub fn set_overlay_intersection_mask(&self, overlay_handle: VROverlayHandle_t, mask_primitives: &[VROverlayIntersectionMaskPrimitive_t]) -> Result<()> {
         let f = self.t.SetOverlayIntersectionMask.ok_or(Error::Unsupported { interface: "IVROverlay_028", method: "SetOverlayIntersectionMask" })?;
-        let r = unsafe { f(overlay_handle, mask_primitives.as_ptr() as _, mask_primitives.len() as _, core::mem::size_of::<VROverlayIntersectionMaskPrimitive_t>() as _) };
+        let r = unsafe { f(overlay_handle, slice_ptr(mask_primitives) as _, mask_primitives.len() as _, core::mem::size_of::<VROverlayIntersectionMaskPrimitive_t>() as _) };
         if r != EVROverlayError::default() {
             return Err(Error::Overlay(r));
         }
@@ -5990,7 +5990,7 @@ impl<'c> Screenshots<'c> {
     #[doc(alias = "HookScreenshot")]
     pub fn hook_screenshot(&self, supported_types: &[EVRScreenshotType]) -> Result<()> {
         let f = self.t.HookScreenshot.ok_or(Error::Unsupported { interface: "IVRScreenshots_001", method: "HookScreenshot" })?;
-        let r = unsafe { f(supported_types.as_ptr() as _, supported_types.len() as _) };
+        let r = unsafe { f(slice_ptr(supported_types) as _, supported_types.len() as _) };
         if r != EVRScreenshotError::default() {
             return Err(Error::Screenshot(r));
         }
@@ -6409,7 +6409,7 @@ impl<'c> Input<'c> {
     #[doc(alias = "UpdateActionState")]
     pub fn update_action_state(&self, sets: &[VRActiveActionSet_t]) -> Result<()> {
         let f = self.t.UpdateActionState.ok_or(Error::Unsupported { interface: "IVRInput_011", method: "UpdateActionState" })?;
-        let r = unsafe { f(sets.as_ptr() as _, core::mem::size_of::<VRActiveActionSet_t>() as _, sets.len() as _) };
+        let r = unsafe { f(slice_ptr(sets) as _, core::mem::size_of::<VRActiveActionSet_t>() as _, sets.len() as _) };
         if r != EVRInputError::default() {
             return Err(Error::Input(r));
         }
@@ -6613,7 +6613,7 @@ impl<'c> Input<'c> {
     #[doc(alias = "GetBoneHierarchy")]
     pub fn get_bone_hierarchy(&self, action: VRActionHandle_t, parent_indices: &mut [BoneIndex_t]) -> Result<()> {
         let f = self.t.GetBoneHierarchy.ok_or(Error::Unsupported { interface: "IVRInput_011", method: "GetBoneHierarchy" })?;
-        let r = unsafe { f(action, parent_indices.as_mut_ptr(), parent_indices.len() as _) };
+        let r = unsafe { f(action, slice_mut_ptr(parent_indices) as _, parent_indices.len() as _) };
         if r != EVRInputError::default() {
             return Err(Error::Input(r));
         }
@@ -6648,7 +6648,7 @@ impl<'c> Input<'c> {
     #[doc(alias = "GetSkeletalReferenceTransforms")]
     pub fn get_skeletal_reference_transforms(&self, action: VRActionHandle_t, transform_space: EVRSkeletalTransformSpace, reference_pose: EVRSkeletalReferencePose, transform_array: &mut [VRBoneTransform_t]) -> Result<()> {
         let f = self.t.GetSkeletalReferenceTransforms.ok_or(Error::Unsupported { interface: "IVRInput_011", method: "GetSkeletalReferenceTransforms" })?;
-        let r = unsafe { f(action, transform_space, reference_pose, transform_array.as_mut_ptr(), transform_array.len() as _) };
+        let r = unsafe { f(action, transform_space, reference_pose, slice_mut_ptr(transform_array) as _, transform_array.len() as _) };
         if r != EVRInputError::default() {
             return Err(Error::Input(r));
         }
@@ -6683,7 +6683,7 @@ impl<'c> Input<'c> {
     #[doc(alias = "GetSkeletalBoneData")]
     pub fn get_skeletal_bone_data(&self, action: VRActionHandle_t, transform_space: EVRSkeletalTransformSpace, motion_range: EVRSkeletalMotionRange, transform_array: &mut [VRBoneTransform_t]) -> Result<()> {
         let f = self.t.GetSkeletalBoneData.ok_or(Error::Unsupported { interface: "IVRInput_011", method: "GetSkeletalBoneData" })?;
-        let r = unsafe { f(action, transform_space, motion_range, transform_array.as_mut_ptr(), transform_array.len() as _) };
+        let r = unsafe { f(action, transform_space, motion_range, slice_mut_ptr(transform_array) as _, transform_array.len() as _) };
         if r != EVRInputError::default() {
             return Err(Error::Input(r));
         }
@@ -6744,7 +6744,7 @@ impl<'c> Input<'c> {
     #[doc(alias = "DecompressSkeletalBoneData")]
     pub unsafe fn decompress_skeletal_bone_data(&self, compressed_buffer: *const c_void, compressed_buffer_size: u32, transform_space: EVRSkeletalTransformSpace, transform_array: &mut [VRBoneTransform_t]) -> Result<()> {
         let f = self.t.DecompressSkeletalBoneData.ok_or(Error::Unsupported { interface: "IVRInput_011", method: "DecompressSkeletalBoneData" })?;
-        let r = unsafe { f(compressed_buffer, compressed_buffer_size, transform_space, transform_array.as_mut_ptr(), transform_array.len() as _) };
+        let r = unsafe { f(compressed_buffer, compressed_buffer_size, transform_space, slice_mut_ptr(transform_array) as _, transform_array.len() as _) };
         if r != EVRInputError::default() {
             return Err(Error::Input(r));
         }
@@ -6778,7 +6778,7 @@ impl<'c> Input<'c> {
     #[doc(alias = "GetActionOrigins")]
     pub fn get_action_origins(&self, action_set_handle: VRActionSetHandle_t, digital_action_handle: VRActionHandle_t, origins_out: &mut [VRInputValueHandle_t]) -> Result<()> {
         let f = self.t.GetActionOrigins.ok_or(Error::Unsupported { interface: "IVRInput_011", method: "GetActionOrigins" })?;
-        let r = unsafe { f(action_set_handle, digital_action_handle, origins_out.as_mut_ptr(), origins_out.len() as _) };
+        let r = unsafe { f(action_set_handle, digital_action_handle, slice_mut_ptr(origins_out) as _, origins_out.len() as _) };
         if r != EVRInputError::default() {
             return Err(Error::Input(r));
         }
@@ -6833,7 +6833,7 @@ impl<'c> Input<'c> {
     pub fn get_action_binding_info(&self, action: VRActionHandle_t, origin_info: &mut [InputBindingInfo_t]) -> Result<u32> {
         let f = self.t.GetActionBindingInfo.ok_or(Error::Unsupported { interface: "IVRInput_011", method: "GetActionBindingInfo" })?;
         let mut returned_binding_info_count: u32 = Default::default();
-        let r = unsafe { f(action, origin_info.as_mut_ptr(), core::mem::size_of::<InputBindingInfo_t>() as _, origin_info.len() as _, &mut returned_binding_info_count) };
+        let r = unsafe { f(action, slice_mut_ptr(origin_info) as _, core::mem::size_of::<InputBindingInfo_t>() as _, origin_info.len() as _, &mut returned_binding_info_count) };
         if r != EVRInputError::default() {
             return Err(Error::Input(r));
         }
@@ -6867,7 +6867,7 @@ impl<'c> Input<'c> {
     #[doc(alias = "ShowBindingsForActionSet")]
     pub fn show_bindings_for_action_set(&self, sets: &[VRActiveActionSet_t], origin_to_highlight: VRInputValueHandle_t) -> Result<()> {
         let f = self.t.ShowBindingsForActionSet.ok_or(Error::Unsupported { interface: "IVRInput_011", method: "ShowBindingsForActionSet" })?;
-        let r = unsafe { f(sets.as_ptr() as _, core::mem::size_of::<VRActiveActionSet_t>() as _, sets.len() as _, origin_to_highlight) };
+        let r = unsafe { f(slice_ptr(sets) as _, core::mem::size_of::<VRActiveActionSet_t>() as _, sets.len() as _, origin_to_highlight) };
         if r != EVRInputError::default() {
             return Err(Error::Input(r));
         }
@@ -7575,7 +7575,7 @@ impl<'c> Properties<'c> {
     #[doc(alias = "ReadPropertyBatch")]
     pub fn read_property_batch(&self, container_handle: PropertyContainerHandle_t, batch: &mut [PropertyRead_t]) -> Result<()> {
         let f = self.t.ReadPropertyBatch.ok_or(Error::Unsupported { interface: "IVRProperties_001", method: "ReadPropertyBatch" })?;
-        let r = unsafe { f(container_handle, batch.as_mut_ptr(), batch.len() as _) };
+        let r = unsafe { f(container_handle, slice_mut_ptr(batch) as _, batch.len() as _) };
         if r != ETrackedPropertyError::default() {
             return Err(Error::TrackedProperty(r));
         }
@@ -7588,7 +7588,7 @@ impl<'c> Properties<'c> {
     #[doc(alias = "WritePropertyBatch")]
     pub fn write_property_batch(&self, container_handle: PropertyContainerHandle_t, batch: &[PropertyWrite_t]) -> Result<()> {
         let f = self.t.WritePropertyBatch.ok_or(Error::Unsupported { interface: "IVRProperties_001", method: "WritePropertyBatch" })?;
-        let r = unsafe { f(container_handle, batch.as_ptr() as _, batch.len() as _) };
+        let r = unsafe { f(container_handle, slice_ptr(batch) as _, batch.len() as _) };
         if r != ETrackedPropertyError::default() {
             return Err(Error::TrackedProperty(r));
         }
@@ -7651,7 +7651,7 @@ impl<'c> Paths<'c> {
     #[doc(alias = "ReadPathBatch")]
     pub fn read_path_batch(&self, root_handle: PropertyContainerHandle_t, batch: &mut [PathRead_t]) -> Result<()> {
         let f = self.t.ReadPathBatch.ok_or(Error::Unsupported { interface: "IVRPaths_002", method: "ReadPathBatch" })?;
-        let r = unsafe { f(root_handle, batch.as_mut_ptr(), batch.len() as _) };
+        let r = unsafe { f(root_handle, slice_mut_ptr(batch) as _, batch.len() as _) };
         if r != ETrackedPropertyError::default() {
             return Err(Error::TrackedProperty(r));
         }
@@ -7664,7 +7664,7 @@ impl<'c> Paths<'c> {
     #[doc(alias = "WritePathBatch")]
     pub fn write_path_batch(&self, root_handle: PropertyContainerHandle_t, batch: &[PathWrite_t]) -> Result<()> {
         let f = self.t.WritePathBatch.ok_or(Error::Unsupported { interface: "IVRPaths_002", method: "WritePathBatch" })?;
-        let r = unsafe { f(root_handle, batch.as_ptr() as _, batch.len() as _) };
+        let r = unsafe { f(root_handle, slice_ptr(batch) as _, batch.len() as _) };
         if r != ETrackedPropertyError::default() {
             return Err(Error::TrackedProperty(r));
         }

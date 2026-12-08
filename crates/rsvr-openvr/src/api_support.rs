@@ -20,3 +20,13 @@ pub(crate) fn string_from_buf(buf: &[u8]) -> String {
 pub(crate) unsafe fn string_from_ptr(p: *const c_char) -> String {
     if p.is_null() { String::new() } else { unsafe { CStr::from_ptr(p) }.to_string_lossy().into_owned() }
 }
+
+/// A slice for a C `(pointer, count)` pair: null when empty.
+pub(crate) fn slice_ptr<T>(s: &[T]) -> *const T {
+    if s.is_empty() { core::ptr::null() } else { s.as_ptr() }
+}
+
+/// [`slice_ptr`] for output slices.
+pub(crate) fn slice_mut_ptr<T>(s: &mut [T]) -> *mut T {
+    if s.is_empty() { core::ptr::null_mut() } else { s.as_mut_ptr() }
+}

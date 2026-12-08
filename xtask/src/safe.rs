@@ -547,8 +547,10 @@ fn call_args(ps: &[P], count_query: bool) -> String {
             Kind::Out(_) => format!("&mut {}", q.name),
             Kind::ErrOut(_) => format!("&mut {}", q.name),
             Kind::OutString => format!("{}_buf.as_mut_ptr().cast()", q.name),
-            Kind::Slice { mutable: true, .. } => format!("{}.as_mut_ptr()", q.name),
-            Kind::Slice { mutable: false, .. } => format!("{}.as_ptr() as _", q.name),
+            // Empty slices go over as null: OpenVR reads (null, 0) as
+            // "none" (e.g. clearing an intersection mask).
+            Kind::Slice { mutable: true, .. } => format!("slice_mut_ptr({}) as _", q.name),
+            Kind::Slice { mutable: false, .. } => format!("slice_ptr({}) as _", q.name),
             Kind::OutVec { .. } => {
                 if count_query {
                     "core::ptr::null_mut()".into()
